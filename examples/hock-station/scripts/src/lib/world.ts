@@ -45,18 +45,17 @@ export interface Items {
 /** A loan the station offers, as a pair of actions: `hock:<name>` and `redeem:<name>`. */
 export interface Offer {
   name: string
-  label: string
   collateral: ItemAmount
   loan: ItemAmount
   repay: ItemAmount
   termMs: bigint
 }
 
-export function offers(items: Items): Offer[] {
+/** The offers the localnet scripts enable. The dApp reads offers from the chain instead. */
+export function defaultOffers(items: Items): Offer[] {
   return [
     {
       name: 'drive',
-      label: 'Drive core, 24 hours',
       collateral: { key: items.core, quantity: 1n },
       loan: { key: items.fuel, quantity: 20n * MASS_UNIT },
       repay: { key: items.fuel, quantity: 22n * MASS_UNIT },
@@ -64,7 +63,6 @@ export function offers(items: Items): Offer[] {
     },
     {
       name: 'flash',
-      label: 'Flash loan, 15 seconds',
       collateral: { key: items.core, quantity: 1n },
       loan: { key: items.fuel, quantity: 5n * MASS_UNIT },
       repay: { key: items.fuel, quantity: 6n * MASS_UNIT },
@@ -642,6 +640,32 @@ async function dockedEntities(
     .parse(value).contents
 }
 
+/** Characters the wallet holds a cap for, and the assemblies each of them holds a cap for. */
+async function ownedAssemblies(
+  client: ClientWithCoreApi,
+  world: WorldConfig,
+  wallet: string,
+): Promise<{ character: string; entity: string }[]> {
+  const result: { character: string; entity: string }[] = []
+  for (const { entity: character } of await accessCaps(client, world, wallet)) {
+    for (const { entity } of await accessCaps(client, world, character)) {
+      result.push({ character, entity })
+    }
+  }
+  return result
+}
+
+/** The character through which `wallet` owns `entity`, or `undefined`. */
+export async function ownerCharacter(
+  client: ClientWithCoreApi,
+  world: WorldConfig,
+  wallet: string,
+  entity: string,
+): Promise<string | undefined> {
+  const owned = await ownedAssemblies(client, world, wallet)
+  return owned.find((o) => o.entity === entity)?.character
+}
+
 /**
  * A ship the wallet `owner` controls that is docked at `station`: the wallet
  * holds its character's cap, and the character holds the ship's cap.
@@ -649,17 +673,217 @@ async function dockedEntities(
 export async function findDockedShip(
   client: ClientWithCoreApi,
   world: WorldConfig,
+  graphqlUrl: string,
   owner: string,
   station: string,
-  inventory: bigint,
 ): Promise<OwnedAssembly | undefined> {
   const docked = new Set(await dockedEntities(client, world, owner, station))
-  for (const { entity: character } of await accessCaps(client, world, owner)) {
-    for (const { entity } of await accessCaps(client, world, character)) {
-      if (docked.has(entity)) return { entity, inventory, character }
-    }
+  for (const { character, entity } of await ownedAssemblies(
+    client,
+    world,
+    owner,
+  )) {
+    if (!docked.has(entity)) continue
+    const inventory = await inventoryOf(graphqlUrl, entity)
+    if (inventory !== undefined) return { entity, inventory, character }
   }
   return undefined
+}
+
+/** The component ID of the first inventory installed on `entity`, from the GraphQL indexer. */
+export async function inventoryOf(
+  graphqlUrl: string,
+  entity: string,
+): Promise<bigint | undefined> {
+  const query = `query($id: SuiAddress!, $after: String) {
+    object(address: $id) {
+      dynamicFields(first: 50, after: $after) {
+        pageInfo { hasNextPage endCursor }
+        nodes { name { json } value { ... on MoveValue { type { repr } } } }
+      }
+    }
+  }`
+  let after: string | null = null
+  do {
+    const body = (await (
+      await fetch(graphqlUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query, variables: { id: entity, after } }),
+      })
+    ).json()) as {
+      data?: {
+        object: {
+          dynamicFields: {
+            pageInfo: { hasNextPage: boolean; endCursor: string | null }
+            nodes: {
+              name: { json: { pos0?: string } }
+              value: { type?: { repr: string } }
+            }[]
+          }
+        } | null
+      }
+    }
+    const fields = body.data?.object?.dynamicFields
+    if (!fields) return undefined
+    for (const n of fields.nodes) {
+      if (
+        n.value.type?.repr.includes('::inventory::Inventory>') &&
+        n.name.json.pos0
+      ) {
+        return BigInt(n.name.json.pos0)
+      }
+    }
+    after = fields.pageInfo.hasNextPage ? fields.pageInfo.endCursor : null
+  } while (after)
+  return undefined
+}
+
+// ---------------------------------------------------------------------------
+// Offers, read back from the station's actions
+// ---------------------------------------------------------------------------
+
+const RequirementBcs = bcs.struct('Requirement', {
+  type_name: bcs.string(),
+  component_id: bcs.option(bcs.u64()),
+  data: bcs.vector(bcs.u8()),
+})
+const ActionBcs = bcs.struct('Action', {
+  requirements: bcs.vector(RequirementBcs),
+  version: bcs.u64(),
+})
+const ItemRuleBcs = bcs.struct('ItemRequirement', {
+  type_id: bcs.option(bcs.u64()),
+  variant_id: bcs.option(bcs.u64()),
+  min_quantity: bcs.option(bcs.u64()),
+  max_quantity: bcs.option(bcs.u64()),
+})
+
+export interface LiveOffer extends Offer {
+  /** The hock package the offer's actions call, read from its requirement type. */
+  hockPackage: string
+}
+
+/**
+ * Every offer on `station`: each `hock:<name>` action with its matching
+ * `redeem:<name>`, decoded from the requirements the owner set.
+ */
+export async function readOffers(
+  client: ClientWithCoreApi,
+  world: WorldConfig,
+  sender: string,
+  station: string,
+  tenant: string,
+): Promise<LiveOffer[]> {
+  const names = (await ownerActionNames(client, world, sender, station))
+    .filter((n) => n.startsWith('hock:'))
+    .map((n) => n.slice(5))
+    .filter((n) => n.length > 0)
+  if (!names.length) return []
+  const actions = await simulateReads(client, sender, (tx) => {
+    for (const name of names) {
+      for (const action of [hockAction(name), redeemAction(name)]) {
+        tx.moveCall({
+          target: `${coreId(world)}::entity::owner_action`,
+          arguments: [tx.object(station), tx.pure.string(action)],
+        })
+      }
+    }
+  }).catch(() => undefined)
+  if (!actions) return []
+  const offers: LiveOffer[] = []
+  names.forEach((name, i) => {
+    try {
+      const hock = ActionBcs.parse(actions[2 * i]).requirements
+      const redeem = ActionBcs.parse(actions[2 * i + 1]).requirements
+      const find = (reqs: typeof hock, suffix: string) =>
+        reqs.find((r) => r.type_name.endsWith(suffix))
+      const issue = find(hock, '::pawn::Issue')
+      const amount = (r: (typeof hock)[number] | undefined): ItemAmount => {
+        if (!r) throw new Error('missing rule')
+        const rule = ItemRuleBcs.parse(new Uint8Array(r.data))
+        return {
+          key: {
+            tenant,
+            typeId: BigInt(rule.type_id ?? 0),
+            variantId: BigInt(rule.variant_id ?? 0),
+          },
+          quantity: BigInt(rule.max_quantity ?? 0),
+        }
+      }
+      if (!issue || !find(redeem, '::pawn::Redeem')) return
+      const data = bcs
+        .struct('Issue', { offer: bcs.string(), term_ms: bcs.u64() })
+        .parse(new Uint8Array(issue.data))
+      offers.push({
+        name,
+        hockPackage: `0x${issue.type_name.split('::')[0]}`,
+        collateral: amount(find(hock, '::inventory::Deposit')),
+        loan: amount(find(hock, '::inventory::Withdrawal')),
+        repay: amount(find(redeem, '::inventory::Deposit')),
+        termMs: BigInt(data.term_ms),
+      })
+    } catch {
+      // Not a hock offer this dApp understands.
+    }
+  })
+  return offers
+}
+
+// ---------------------------------------------------------------------------
+// Owner: publishing the hock package from a wallet
+// ---------------------------------------------------------------------------
+
+export interface Bytecode {
+  modules: string[]
+  dependencies: string[]
+}
+
+/** Publish the hock package. The sender keeps its UpgradeCap and Publisher. */
+export function buildPublish(bytecode: Bytecode, sender: string): Transaction {
+  const tx = new Transaction()
+  const [upgradeCap] = tx.publish(bytecode)
+  tx.transferObjects([upgradeCap], sender)
+  return tx
+}
+
+/** Register how pawn tickets look in wallets, with the package's Publisher. */
+export function buildCreateDisplay(
+  hockPackage: string,
+  publisher: string,
+  sender: string,
+): Transaction {
+  const tx = new Transaction()
+  const cap = tx.moveCall({
+    target: `${hockPackage}::pawn::create_display`,
+    arguments: [tx.object('0xd'), tx.object(publisher)],
+  })
+  tx.transferObjects([cap], sender)
+  return tx
+}
+
+/** The hock package and its Publisher, from the publish transaction's created objects. */
+export async function publishedHock(
+  client: ClientWithCoreApi,
+  digest: string,
+): Promise<{ hockPackage: string; publisher: string }> {
+  const result = await client.core.waitForTransaction({
+    digest,
+    include: { effects: true, objectTypes: true },
+  })
+  if (result.$kind === 'FailedTransaction') throw new Error('publish failed')
+  const { effects, objectTypes } = result.Transaction
+  let hockPackage = ''
+  let publisher = ''
+  for (const change of effects.changedObjects) {
+    if (change.idOperation !== 'Created') continue
+    const type = objectTypes[change.objectId] ?? ''
+    if (type === 'package') hockPackage = change.objectId
+    if (type.endsWith('::package::Publisher')) publisher = change.objectId
+  }
+  if (!hockPackage || !publisher)
+    throw new Error('no package in the publish result')
+  return { hockPackage, publisher }
 }
 
 /** A mass in base units (1e-9 kg) as kilograms, for example "2 kg". */
@@ -670,9 +894,11 @@ export function kg(amount: bigint): string {
   return `${whole}${trimmed ? `.${trimmed}` : ''} kg`
 }
 
-export function describeAmount(item: ItemAmount, items: Items): string {
-  const isFuel =
-    item.key.typeId === items.fuel.typeId &&
-    item.key.variantId === items.fuel.variantId
-  return isFuel ? `${kg(item.quantity)} fuel` : `${item.quantity} drive core`
+/** How the dApp names item types: typeId → name, and whether it is counted by mass. */
+export type ItemNames = Record<string, { name: string; mass?: boolean }>
+
+export function describeAmount(item: ItemAmount, names: ItemNames): string {
+  const known = names[item.key.typeId.toString()]
+  if (known?.mass) return `${kg(item.quantity)} ${known.name}`
+  return `${item.quantity} × ${known?.name ?? `type ${item.key.typeId}`}`
 }

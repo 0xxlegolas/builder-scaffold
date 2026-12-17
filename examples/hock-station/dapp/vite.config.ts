@@ -1,47 +1,82 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
-import {
-  GRAPHQL_URL,
-  loadContext,
-  localAccount,
-  RPC_URL,
-} from 'frontier-hock-scripts/context'
 import { defineConfig } from 'vite'
 import type { AppConfig } from './src/config'
 
 /**
- * The dApp reads the same configuration as the scripts. It is read when the
- * dev server starts, so restart it after `pnpm publish:hock`.
+ * `vite` runs against the local network, with the same configuration as the
+ * scripts. `vite --mode tetra` (and `vite build --mode tetra`) runs against
+ * Tetra, from tetra.json. Restart after `pnpm publish:hock`.
  */
-function appConfig(): AppConfig {
+async function appConfig(mode: string): Promise<AppConfig> {
+  if (mode === 'tetra') {
+    const raw = JSON.parse(readFileSync('tetra.json', 'utf8'))
+    return {
+      network: 'testnet',
+      rpcUrl: raw.rpcUrl,
+      graphqlUrl: raw.graphqlUrl,
+      world: {
+        env: raw.env,
+        chainId: raw.chainId,
+        sharedObjects: raw.sharedObjects,
+        packageOriginalIds: raw.packageOriginalIds,
+      },
+      tenant: raw.tenant,
+      defaultItemId: raw.defaultItemId,
+      itemNames: raw.itemNames,
+      defaultOffer: raw.defaultOffer,
+      bytecode: JSON.parse(readFileSync('src/hock.testnet.json', 'utf8')),
+      testAccounts: [],
+    }
+  }
+  const {
+    LOCAL_ASSEMBLIES,
+    LOCAL_GRAPHQL_URL,
+    LOCAL_NAMES,
+    LOCAL_TENANT,
+    loadContext,
+    localAccount,
+    RPC_URL,
+  } = await import('frontier-hock-scripts/context')
   const ctx = loadContext()
   return {
+    network: 'localnet',
     rpcUrl: RPC_URL,
-    graphqlUrl: GRAPHQL_URL,
+    graphqlUrl: LOCAL_GRAPHQL_URL,
     world: ctx.world,
-    station: ctx.station,
-    shipInventory: ctx.borrowerShip.inventory,
-    items: ctx.items,
-    owner: ctx.owner.toSuiAddress(),
-    hockPackage: ctx.state.hockPackage ?? '',
+    tenant: LOCAL_TENANT,
+    defaultItemId: LOCAL_ASSEMBLIES.station.toString(),
+    itemNames: LOCAL_NAMES,
+    defaultOffer: {
+      name: 'drive',
+      collateralType: ctx.items.core.typeId.toString(),
+      loanType: `${ctx.items.fuel.typeId}:${ctx.items.fuel.variantId}`,
+      collateral: '1',
+      loan: '20000000000',
+      repay: '22000000000',
+      termHours: '24',
+    },
+    hockPackage: ctx.state.hockPackage,
     // Localnet's public test keys, so the dApp can be tried without a wallet.
-    testAccounts: [
-      ['PLAYER_A (station owner)', 'PLAYER_A'],
-      ['PLAYER_B (borrower)', 'PLAYER_B'],
-      ['PLAYER_C (friend)', 'PLAYER_C'],
-    ].map(([name, account]) => ({
+    testAccounts: (
+      [
+        ['PLAYER_A (station owner)', 'PLAYER_A'],
+        ['PLAYER_B (borrower)', 'PLAYER_B'],
+        ['PLAYER_C (friend)', 'PLAYER_C'],
+      ] as const
+    ).map(([name, account]) => ({
       name,
-      key: localAccount(account as 'PLAYER_A').getSecretKey(),
+      key: localAccount(account).getSecretKey(),
     })),
   }
 }
 
-export default defineConfig({
+export default defineConfig(async ({ mode }) => ({
+  base: process.env.BASE_PATH ?? '/',
   plugins: [react()],
   define: {
-    __APP_CONFIG__: JSON.stringify(appConfig(), (_k, v) =>
-      typeof v === 'bigint' ? `${v}n` : v,
-    ),
+    __APP_CONFIG__: JSON.stringify(await appConfig(mode)),
   },
   resolve: {
     dedupe: ['@mysten/sui'],
@@ -53,4 +88,4 @@ export default defineConfig({
       ]),
     ),
   },
-})
+}))

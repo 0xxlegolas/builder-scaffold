@@ -16,13 +16,13 @@ import {
   buildBurn,
   buildHock,
   buildRedeem,
-  offers,
+  defaultOffers,
   ticketsOf,
 } from './lib/world.js'
 
 const ctx = loadContext()
 const hockPackage = requireHockPackage(ctx)
-const offer = offers(ctx.items).find((o) => o.name === 'flash')
+const offer = defaultOffers(ctx.items).find((o) => o.name === 'flash')
 if (!offer) throw new Error('no "flash" offer')
 const { borrower, borrowerShip: ship } = ctx
 const sender = borrower.toSuiAddress()

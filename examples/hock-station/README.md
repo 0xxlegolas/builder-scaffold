@@ -70,9 +70,39 @@ tickets are the open loans.
 
 `pnpm move:test` runs the Move unit tests.
 
+## Run it on Tetra
+
+The same dApp runs against Tetra, the world's test tier on Sui testnet, from
+[`dapp/tetra.json`](dapp/tetra.json). It shows one view, and what you can do depends on your wallet:
+
+| You are                         | You see                                                                  |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| Anyone                          | The station's offers and stock                                           |
+| A pilot with a ship docked here | Hock, and your tickets: redeem, send or burn                             |
+| The station's owner             | Publish the package once, create and remove offers, and the open tickets |
+
+The dApp reads the offers back from the station's actions on chain, including the hock package's
+ID, so nothing needs redeploying after the owner publishes or changes an offer. In the game, the
+assembly's base dApp opens it with `?itemId=…&tenant=…`; outside it, it shows `defaultItemId`.
+
+1. **Host it.** [`.github/workflows/hock-station-pages.yml`](../../.github/workflows/hock-station-pages.yml)
+   builds it with `vite build --mode tetra` and publishes it to GitHub Pages.
+2. **Publish the package.** Open the dApp with the owner's wallet and click **Publish package**. You
+   sign two transactions: the publish (you keep the UpgradeCap) and the ticket display. The bytecode
+   is [`dapp/src/hock.testnet.json`](dapp/src/hock.testnet.json); after changing the Move code,
+   rebuild it with `pnpm build:testnet`.
+3. **Create an offer.** In the owner section, give the item types (`type` or `type:variant`) and
+   amounts, and click **Enable offer**. This also opens docking at the assembly to any ship.
+4. **Set the URL.** In the assembly's base dApp in the game, edit its details and set the dApp URL to
+   the Pages address.
+
+Everything the dApp sends is paid by the signer's wallet in testnet SUI; only the base dApp's own
+actions are sponsored. Name your item types in `itemNames` in `tetra.json`.
+
 ## Not yet
 
-- Tested on localnet only. On a server, the game should show item-moved notices to both the station
-  owner and the ship owner; that is not verified yet.
-- Offers are fixed in [`scripts/src/lib/world.ts`](scripts/src/lib/world.ts). The dApp doesn't read
-  an offer's terms back from the chain, so it can't warn when the owner has changed them.
+- On Tetra, the reads are tested; publishing, offers and hocking from a wallet are not yet. The game
+  should show item-moved notices to both the station owner and the ship owner; that is not verified
+  yet.
+- A ticket doesn't record its offer's terms, so if the owner changes an offer, holders repay the new
+  terms.

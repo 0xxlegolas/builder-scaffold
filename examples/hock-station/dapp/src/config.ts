@@ -1,49 +1,67 @@
-import { mvrName, type WorldConfig } from '@evefrontier/world-sdk'
+import {
+  deriveObjectId,
+  mvrName,
+  type WorldConfig,
+} from '@evefrontier/world-sdk'
 import { SuiGrpcClient } from '@mysten/sui/grpc'
-import type { Items, OwnedAssembly } from 'frontier-hock-scripts/world'
+import type { Bytecode, ItemNames } from 'frontier-hock-scripts/world'
 
-/** Built by vite.config.ts from the same files the scripts read. */
+/** Built by vite.config.ts, for localnet or for Tetra. */
 export interface AppConfig {
+  network: 'localnet' | 'testnet'
   rpcUrl: string
   graphqlUrl: string
   world: WorldConfig
-  station: OwnedAssembly
-  shipInventory: bigint
-  items: Items
-  owner: string
-  hockPackage: string
+  tenant: string
+  /** The assembly to show when the URL has no `itemId`. */
+  defaultItemId: string
+  itemNames: ItemNames
+  /** What the owner's "New offer" form starts with. Amounts are in base units. */
+  defaultOffer: {
+    name: string
+    collateralType: string
+    loanType: string
+    collateral: string
+    loan: string
+    repay: string
+    termHours: string
+  }
+  /** Testnet: the compiled hock package the owner publishes from the dApp. */
+  bytecode?: Bytecode
+  /** Localnet: the package `pnpm publish:hock` published. */
+  hockPackage?: string
   testAccounts: { name: string; key: string }[]
 }
 
-declare const __APP_CONFIG__: unknown
+declare const __APP_CONFIG__: AppConfig
 
-/** vite.config.ts writes bigints as "123n" strings; turn them back. */
-function revive(value: unknown): unknown {
-  if (typeof value === 'string' && /^\d+n$/.test(value)) {
-    return BigInt(value.slice(0, -1))
-  }
-  if (Array.isArray(value)) return value.map(revive)
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, revive(v)]),
-    )
-  }
-  return value
-}
+export const config = __APP_CONFIG__
 
-export const config = revive(__APP_CONFIG__) as AppConfig
+/**
+ * The game opens an assembly's dApp with its `itemId` and `tenant` in the URL.
+ * Outside the game, the default assembly from the config.
+ */
+const params = new URLSearchParams(window.location.search)
+export const tenant = params.get('tenant') ?? config.tenant
+export const itemId = params.get('itemId') ?? config.defaultItemId
+export const stationId = deriveObjectId(config.world, {
+  id: BigInt(itemId),
+  tenant,
+})
 
 export const client = new SuiGrpcClient({
-  network: 'localnet',
+  network: config.network,
   baseUrl: config.rpcUrl,
-  mvr: {
-    overrides: {
-      packages: Object.fromEntries(
-        Object.entries(config.world.packageOverrides ?? {}).map(([pkg, id]) => [
-          mvrName(config.world.env, pkg),
-          id,
-        ]),
-      ),
-    },
-  },
+  mvr:
+    config.network === 'localnet'
+      ? {
+          overrides: {
+            packages: Object.fromEntries(
+              Object.entries(config.world.packageOverrides ?? {}).map(
+                ([pkg, id]) => [mvrName(config.world.env, pkg), id],
+              ),
+            ),
+          },
+        }
+      : { url: 'https://testnet.mvr.mystenlabs.com' },
 })

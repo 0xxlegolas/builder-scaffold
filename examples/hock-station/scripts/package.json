@@ -10,7 +10,8 @@
     "hock": "tsx src/hock.ts",
     "redeem": "tsx src/redeem.ts",
     "expire": "tsx src/expire.ts",
-    "all": "tsx src/run-all.ts"
+    "all": "tsx src/run-all.ts",
+    "build:testnet": "tsx src/build-testnet.ts"
   },
   "dependencies": {
     "@evefrontier/world-sdk": "1.1.32",

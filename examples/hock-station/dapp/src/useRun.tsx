@@ -9,8 +9,11 @@ export interface Status {
   text: string
 }
 
-/** Simulate a transaction, then sign and send it, and refresh every read. */
-export function useRun(signer: AppSigner) {
+/**
+ * Simulate a transaction, then sign and send it, and refresh every read.
+ * `after` runs with the digest once it succeeds.
+ */
+export function useRun(signer?: AppSigner) {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<Status>()
   const [busy, setBusy] = useState(false)
@@ -18,12 +21,14 @@ export function useRun(signer: AppSigner) {
   async function run(
     label: string,
     build: () => Promise<Transaction | undefined> | Transaction,
-  ) {
+    after?: (digest: string) => Promise<void>,
+  ): Promise<boolean> {
+    if (!signer) return false
     setBusy(true)
     setStatus(undefined)
     try {
       const tx = await build()
-      if (!tx) return
+      if (!tx) return false
       tx.setSender(signer.address)
       const dryRun = await client.simulateTransaction({ transaction: tx })
       if (dryRun.$kind === 'FailedTransaction') {
@@ -33,14 +38,17 @@ export function useRun(signer: AppSigner) {
         )
       }
       const fresh = await build()
-      if (!fresh) return
+      if (!fresh) return false
       const digest = await signer.run(fresh)
+      await after?.(digest)
       setStatus({ ok: true, text: `${label}: done (${digest})` })
+      return true
     } catch (e) {
       const reason = (e as Error).message
         .replace(/^MoveAbort in \d+\w+ command, /, '')
         .replace(/, in '.*$/, '')
       setStatus({ ok: false, text: `${label} refused: ${reason}` })
+      return false
     } finally {
       setBusy(false)
       await queryClient.invalidateQueries()

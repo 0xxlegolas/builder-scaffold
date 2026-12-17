@@ -15,7 +15,7 @@ import type { Signer } from '@mysten/sui/cryptography'
 import { SuiGrpcClient } from '@mysten/sui/grpc'
 import { Ed25519Keypair } from '@mysten/sui/keypairs/ed25519'
 import type { Transaction } from '@mysten/sui/transactions'
-import type { Items, OwnedAssembly } from './world.js'
+import type { ItemNames, Items, OwnedAssembly } from './world.js'
 
 /** This example's folder, examples/hock-station. */
 export const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
@@ -24,7 +24,7 @@ export const EXAMPLES = join(ROOT, '..')
 const LOCALNET = join(EXAMPLES, 'vendor/localnet')
 
 export const RPC_URL = 'http://127.0.0.1:9000'
-export const GRAPHQL_URL = 'http://127.0.0.1:9125/graphql'
+export const LOCAL_GRAPHQL_URL = 'http://127.0.0.1:9125/graphql'
 
 /** IDs later steps read. Saved in scripts/.state/localnet.json. */
 export interface State {
@@ -70,6 +70,12 @@ export const LOCAL_INVENTORY = 1n
 export const LOCAL_ITEMS: Items = {
   core: { tenant: LOCAL_TENANT, typeId: 100002n, variantId: 0n },
   fuel: { tenant: LOCAL_TENANT, typeId: 7n, variantId: 1n },
+}
+
+/** Names for the dApp and the scripts' output, by type ID. */
+export const LOCAL_NAMES: ItemNames = {
+  '100002': { name: 'drive core' },
+  '7': { name: 'fuel', mass: true },
 }
 
 type LocalAccount = 'ADMIN' | 'SPONSOR' | 'PLAYER_A' | 'PLAYER_B' | 'PLAYER_C'

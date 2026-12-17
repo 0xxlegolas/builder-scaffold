@@ -1,0 +1,53 @@
+{
+  "_comment": "Tetra runs on the world's test tier (Sui testnet). World IDs are from world-contracts deployments/test/world.json (v1.1.31). Add names for your item types under itemNames.",
+  "network": "testnet",
+  "rpcUrl": "https://fullnode.testnet.sui.io:443",
+  "graphqlUrl": "https://graphql.testnet.sui.io/graphql",
+  "env": "test",
+  "chainId": "4c78adac",
+  "tenant": "tetra",
+  "defaultItemId": "1000000070259",
+  "packageOriginalIds": {
+    "core": "0x166726fbe5f17c9aee617da7f6f62ad9c384cb48133f473742fa4f4aac533e7b",
+    "character": "0xb8c0a1cb870dd866a4dd48f962780a3550b6f6589cc7e3865bf87464ba9c48f9",
+    "metadata": "0xf24434615958a6e13889eb162274193466d10e57c43ed20cbe41048534574104",
+    "creation": "0xeb213e2031dfeacd99d6faf423e5e59a1ae999fc4c8d681162149499baec055a",
+    "variant": "0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16",
+    "power": "0xd3773d7c47e821e77d38c9eaa2f69912153596d03407bcabfe149f412b2ce4eb",
+    "inventory": "0x13e80d1cca248905909931c6e25484edbcc0bacd0ba4b81c0c60500e705211e8",
+    "generic_module": "0xcd39f8979c7cd9d2f77d280e9487a10f1c9a1a1233612baf59d0bd3389049a66",
+    "killmail": "0xb8a9d6955c37c8ced7c56b5f2d163f4cca44f0a0af83d3aa7eb1b8d57de4c3e1"
+  },
+  "sharedObjects": {
+    "objectRegistry": {
+      "id": "0x1268311e720c8b611cf54af07f2c68219d3d932ec101b4e522cf02ab835b32c1",
+      "initialSharedVersion": "1",
+      "type": "0x166726fbe5f17c9aee617da7f6f62ad9c384cb48133f473742fa4f4aac533e7b::object_registry::ObjectRegistry"
+    },
+    "adminAcl": {
+      "id": "0xc3cd9c19e538204fe44d90e406431004418bfdc181a93d78c02021c358412cab",
+      "initialSharedVersion": "1",
+      "type": "0x166726fbe5f17c9aee617da7f6f62ad9c384cb48133f473742fa4f4aac533e7b::admin_service::AdminACL"
+    },
+    "variantRegistry": {
+      "id": "0x3ce0ed4641dc635253ab8d338124122254952da9139726959e361b3ef855a748",
+      "initialSharedVersion": "1",
+      "type": "0x600c4e565c5ce204f13becff114d4c59a8013182f72ba323a48a25543021ec16::variant::VariantRegistry"
+    },
+    "killmailRegistry": {
+      "id": "0xc8e48117892c02d5bf90beec36dc2bff1ae892fed1043066ca831f625e9bf7ee",
+      "initialSharedVersion": "1",
+      "type": "0xb8a9d6955c37c8ced7c56b5f2d163f4cca44f0a0af83d3aa7eb1b8d57de4c3e1::registry::KillmailRegistry"
+    }
+  },
+  "itemNames": {},
+  "defaultOffer": {
+    "name": "core",
+    "collateralType": "79173",
+    "loanType": "78429",
+    "collateral": "1",
+    "loan": "10",
+    "repay": "11",
+    "termHours": "24"
+  }
+}

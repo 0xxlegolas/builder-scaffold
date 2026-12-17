@@ -16,11 +16,11 @@ import {
   printSnapshot,
   snapshot,
 } from './lib/steps.js'
-import { buildHock, buildSendTicket, kg, offers } from './lib/world.js'
+import { buildHock, buildSendTicket, defaultOffers, kg } from './lib/world.js'
 
 const ctx = loadContext()
 const hockPackage = requireHockPackage(ctx)
-const offer = offers(ctx.items).find((o) => o.name === 'drive')
+const offer = defaultOffers(ctx.items).find((o) => o.name === 'drive')
 if (!offer) throw new Error('no "drive" offer')
 const { borrower, borrowerShip: ship } = ctx
 const call = { hockPackage, station: ctx.station.entity, offer, ship }

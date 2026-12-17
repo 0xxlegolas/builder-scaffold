@@ -19,6 +19,7 @@
     "redeem": "pnpm --filter frontier-hock-scripts redeem",
     "expire": "pnpm --filter frontier-hock-scripts expire",
     "all": "pnpm --filter frontier-hock-scripts all",
-    "dapp": "pnpm --filter frontier-hock-dapp dev"
+    "dapp": "pnpm --filter frontier-hock-dapp dev",
+    "build:testnet": "pnpm --filter frontier-hock-scripts build:testnet"
   }
 }

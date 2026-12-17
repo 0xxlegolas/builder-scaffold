@@ -15,11 +15,11 @@ import {
   printSnapshot,
   snapshot,
 } from './lib/steps.js'
-import { buildRedeem, kg, offers, ticketsOf } from './lib/world.js'
+import { buildRedeem, defaultOffers, kg, ticketsOf } from './lib/world.js'
 
 const ctx = loadContext()
 const hockPackage = requireHockPackage(ctx)
-const all = offers(ctx.items)
+const all = defaultOffers(ctx.items)
 const offer = all.find((o) => o.name === 'drive')
 const flash = all.find((o) => o.name === 'flash')
 if (!offer || !flash) throw new Error('missing offers')
