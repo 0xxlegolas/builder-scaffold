@@ -1,0 +1,28 @@
+{
+  "name": "frontier-hock-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "game:setup": "tsx src/game/setup.ts",
+    "publish:hock": "tsx src/publish.ts",
+    "offers": "tsx src/offers.ts",
+    "hock": "tsx src/hock.ts",
+    "redeem": "tsx src/redeem.ts",
+    "expire": "tsx src/expire.ts",
+    "all": "tsx src/run-all.ts"
+  },
+  "dependencies": {
+    "@evefrontier/world-sdk": "1.1.32",
+    "@mysten/sui": "3.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2"
+  },
+  "exports": {
+    "./world": "./src/lib/world.ts",
+    "./context": "./src/lib/context.ts"
+  }
+}

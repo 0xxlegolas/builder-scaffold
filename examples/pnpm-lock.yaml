@@ -226,6 +226,67 @@ importers:
         specifier: ^8.4.2
         version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
 
+  hock-station: {}
+
+  hock-station/dapp:
+    dependencies:
+      '@evefrontier/world-sdk':
+        specifier: 1.1.32
+        version: 1.1.32(@mysten/sui@3.1.2(typescript@7.0.2))
+      '@mysten/dapp-kit-react':
+        specifier: 3.0.5
+        version: 3.0.5(@mysten/sui@3.1.2(typescript@7.0.2))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)
+      '@mysten/sui':
+        specifier: 3.1.2
+        version: 3.1.2(typescript@7.0.2)
+      '@tanstack/react-query':
+        specifier: ^5.108.7
+        version: 5.108.7(@types/react@19.3.3)(react@19.3.1)
+      frontier-hock-scripts:
+        specifier: workspace:*
+        version: link:../scripts
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.2.0
+        version: 19.3.0(@types/react@19.3.3)
+      '@vitejs/plugin-react':
+        specifier: ^5.1.0
+        version: 5.2.0(vite@8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15))
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@26.6.11)(esbuild@0.28.2)(tsx@4.23.15)
+
+  hock-station/scripts:
+    dependencies:
+      '@evefrontier/world-sdk':
+        specifier: 1.1.32
+        version: 1.1.32(@mysten/sui@3.1.2(typescript@7.0.2))
+      '@mysten/sui':
+        specifier: 3.1.2
+        version: 3.1.2(typescript@7.0.2)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      tsx:
+        specifier: ^4.21.0
+        version: 4.23.15
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
   power-automation:
     dependencies:
       '@evefrontier/world-sdk':

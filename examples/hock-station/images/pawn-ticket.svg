@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 240" role="img">
+  <title>Pawn ticket</title>
+  <rect x="8" y="8" width="384" height="224" rx="18" fill="#16191d" stroke="#f08a3c" stroke-width="4" stroke-dasharray="14 8"/>
+  <circle cx="8" cy="120" r="22" fill="#0b0d10"/>
+  <circle cx="392" cy="120" r="22" fill="#0b0d10"/>
+  <text x="200" y="92" fill="#f08a3c" font-family="monospace" font-size="34" font-weight="700" text-anchor="middle">PAWN TICKET</text>
+  <text x="200" y="134" fill="#e8eaed" font-family="monospace" font-size="16" text-anchor="middle">HOCK STATION · REDEEM BEFORE DUE</text>
+  <text x="200" y="186" fill="#9aa3ad" font-family="monospace" font-size="13" text-anchor="middle">bearer claim on hocked collateral</text>
+</svg>

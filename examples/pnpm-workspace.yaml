@@ -4,6 +4,9 @@ packages:
   - trading-post
   - trading-post/scripts
   - trading-post/dapp
+  - hock-station
+  - hock-station/scripts
+  - hock-station/dapp
   - power-automation
   - dashboard
 

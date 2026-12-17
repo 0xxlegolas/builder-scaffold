@@ -1,0 +1,24 @@
+{
+  "name": "hock-station",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.13.1"
+  },
+  "scripts": {
+    "localnet:start": "node ../localnet/localnet.ts start",
+    "localnet:stop": "node ../localnet/localnet.ts stop",
+    "move:test": "node ../localnet/localnet.ts move-test move/hock",
+    "typecheck": "pnpm --filter frontier-hock-scripts --filter frontier-hock-dapp typecheck",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
+    "game:setup": "pnpm --filter frontier-hock-scripts game:setup",
+    "publish:hock": "pnpm --filter frontier-hock-scripts publish:hock",
+    "offers": "pnpm --filter frontier-hock-scripts offers",
+    "hock": "pnpm --filter frontier-hock-scripts hock",
+    "redeem": "pnpm --filter frontier-hock-scripts redeem",
+    "expire": "pnpm --filter frontier-hock-scripts expire",
+    "all": "pnpm --filter frontier-hock-scripts all",
+    "dapp": "pnpm --filter frontier-hock-dapp dev"
+  }
+}
